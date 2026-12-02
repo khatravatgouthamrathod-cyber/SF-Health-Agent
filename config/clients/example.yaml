@@ -1,0 +1,11 @@
+client: example
+orgAlias: example-prod
+rules:
+  OPP-03: { params: { agreedStatuses: [Accepted, Approved] } }
+  PRC-03: { params: { freeProductCodes: [SUPPORT-FREE] } }
+  ACC-07: { enabled: false }        # client decision: Drop
+  OPP-10: { severity: Low }         # client decision: Modify
+statusMap:                          # seeded by discovery, confirmed by the client
+  quote.agreed: [Accepted]
+  quote.open: [Draft, In Review, Approved, Presented]
+  asset.inactive: [Obsolete, Returned]

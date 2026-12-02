@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+
+# Run folders hold client data - never commit
+runs/
+
+# Secrets
+.env
+.env.*
+
+# Salesforce CLI local state
+.sf/
+.sfdx/

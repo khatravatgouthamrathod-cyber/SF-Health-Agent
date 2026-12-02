@@ -1,0 +1,18 @@
+apiVersion: auto              # or e.g. "62.0"
+window: { years: 4, includeActiveOlder: true }
+packs: [basic-correctness]
+limits:
+  apiFloorPct: 20
+  bulkConcurrency: 3
+  ruleTimeoutSec: 120
+  maxStoredFailuresPerRule: 1000000
+scoring:
+  weights: { Critical: 10, High: 5, Medium: 2, Low: 1 }
+  rag: { green: 95, amber: 85 }
+  critical: { anyFailureCapsAt: Amber, redAboveFailurePct: 1 }
+report: { brandName: "", logoPath: "", excelMaxRowsPerTab: 100000 }
+ai:                           # Phase 3
+  enabled: false
+  model: ""                   # set to a current Claude model when Phase 3 starts
+  allowRecordSamples: false
+  maskFields: [Email, Phone, MobilePhone, Name]
