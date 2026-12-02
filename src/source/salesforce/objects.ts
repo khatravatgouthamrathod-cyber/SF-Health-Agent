@@ -38,6 +38,9 @@ export const IN_SCOPE_OBJECTS: InScopeObject[] = [
   { name: 'SBQQ__Quote__c', layer: 'Quoting', window: 'window-or-active', cpq: true },
   { name: 'SBQQ__QuoteLine__c', layer: 'Quoting', window: 'via-parent', cpq: true },
   { name: 'SBQQ__QuoteLineGroup__c', layer: 'Quoting', window: 'via-parent', cpq: true },
+  // Standard (non-CPQ) quotes: added to scope by owner decision, 2 December 2026.
+  { name: 'Quote', layer: 'Quoting', window: 'window-or-active' },
+  { name: 'QuoteLineItem', layer: 'Quoting', window: 'via-parent' },
   { name: 'Order', layer: 'Orders', window: 'window-or-active' },
   { name: 'OrderItem', layer: 'Orders', window: 'via-parent' },
   { name: 'Contract', layer: 'Contracts & subscriptions', window: 'window-or-active' },
@@ -50,16 +53,11 @@ export const IN_SCOPE_OBJECTS: InScopeObject[] = [
   { name: 'Asset', layer: 'Assets', window: 'window-active-or-contract' },
 ];
 
-/**
- * Not in scope, counted only so the owner can see whether they hold data
- * (e.g. standard Quotes used alongside CPQ quotes).
- */
-export const INFORMATIONAL_OBJECTS = ['Quote', 'QuoteLineItem'];
-
 /** Status fields whose values in use seed the client's statusMap (§6.2). */
 export const STATUS_FIELDS: { object: string; field: string }[] = [
   { object: 'Opportunity', field: 'StageName' },
   { object: 'SBQQ__Quote__c', field: 'SBQQ__Status__c' },
+  { object: 'Quote', field: 'Status' },
   { object: 'Order', field: 'Status' },
   { object: 'Contract', field: 'Status' },
   { object: 'Asset', field: 'Status' },

@@ -657,6 +657,12 @@ dha diff         --run <runIdA> --run <runIdB>      compare two runs (after M7)
 6. Whether to add JWT headless login for the hosted bot later.
 7. The data window. The default is the last 4 years plus older records that are still active; a strict 4-year cut-off is the alternative.
 
+### Decision log
+
+| # | Date | Decision |
+|---|---|---|
+| D1 | 2 Dec 2026 | Standard `Quote` and `QuoteLineItem` are **in scope** alongside CPQ quotes (the lrn2uat sandbox holds ~26k standard quotes and ~228k lines). Extracted and loaded like other quote objects; rules for them are to be defined and agreed. |
+
 ---
 
 ## Appendix A — In-scope objects
@@ -674,6 +680,7 @@ dha diff         --run <runIdA> --run <runIdB>      compare two runs (after M7)
 | SBQQ__PriceRule__c, SBQQ__PriceCondition__c, SBQQ__PriceAction__c, SBQQ__ProductRule__c, SBQQ__ErrorCondition__c | Pricing | All | Active rules without conditions or actions |
 | Opportunity, OpportunityLineItem | Sales | Window / via parent | Stage, IsWon, IsClosed, Amount, primary quote |
 | SBQQ__Quote__c, SBQQ__QuoteLine__c, SBQQ__QuoteLineGroup__c | Quoting | Window / via parent | Status, Type, Primary, amounts, dates, bundle links, MDQ |
+| Quote, QuoteLineItem (standard, non-CPQ) | Quoting | Window / via parent | Status, IsSyncing, OpportunityId, amounts, dates. *Added by owner decision 2 Dec 2026 (Decision log D1); rules still to be defined.* |
 | Order, OrderItem | Orders | Window / via parent | Status, totals, quote links, dates |
 | Contract | Contracts & subscriptions | Window or active | Status, dates, term, renewal fields |
 | SBQQ__Subscription__c | Contracts & subscriptions | Window, active or under an in-scope contract | Quantity, dates, revision and bundle links |

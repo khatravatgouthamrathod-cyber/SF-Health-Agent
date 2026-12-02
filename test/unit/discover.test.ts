@@ -70,7 +70,7 @@ function fakeApi(): SfApi & { calls: string[] } {
   return {
     calls,
     async describeGlobal() {
-      return [...Object.keys(describes), 'Quote'];
+      return Object.keys(describes);
     },
     async describe(object) {
       const d = describes[object];
@@ -101,7 +101,6 @@ function fakeApi(): SfApi & { calls: string[] } {
         ] as T[];
       }
       if (soql === 'SELECT COUNT(Id) n FROM SBQQ__Quote__c') return [{ n: 7 }] as T[];
-      if (soql === 'SELECT COUNT(Id) n FROM Quote') return [{ n: 42 }] as T[];
       throw new Error(`unexpected query: ${soql}`);
     },
     async toolingQuery<T>(soql: string): Promise<T[]> {
@@ -221,7 +220,6 @@ describe('discover', () => {
       Opportunity: { count: 50, approximate: true },
       SBQQ__Quote__c: { count: 7, approximate: false },
     });
-    expect(profile.informationalCounts).toEqual({ Quote: 42 });
     expect(profile.limits).toEqual({ DailyApiRequests: { Max: 1000, Remaining: 900 } });
 
     expect(profile.warnings).toEqual([

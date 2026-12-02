@@ -2,7 +2,7 @@ import { mapLimit } from '../../core/map-limit.js';
 import type { DescribeObject, SfApi } from './api.js';
 import type { OrgIdentity } from './auth.js';
 import { readLimits, type LimitSnapshot } from './limits.js';
-import { INFORMATIONAL_OBJECTS, IN_SCOPE_OBJECTS, STATUS_FIELDS } from './objects.js';
+import { IN_SCOPE_OBJECTS, STATUS_FIELDS } from './objects.js';
 
 export interface FieldProfile {
   name: string;
@@ -59,8 +59,6 @@ export interface OrgProfile {
   statusValues: Record<string, { value: string | null; count: number }[]>;
   /** Record counts per object; `approximate` from /limits/recordCount, else exact COUNT(). */
   recordCounts: Record<string, { count: number; approximate: boolean } | null>;
-  /** Objects outside the spec's scope, counted for information only. */
-  informationalCounts: Record<string, number | null>;
   limits: LimitSnapshot;
   warnings: string[];
 }
@@ -156,7 +154,7 @@ async function describeObjects(api: SfApi, warnings: string[], extraObjects: str
     }
   });
 
-  return { available, objects: Object.fromEntries(profiles.map((p) => [p.name, p])) };
+  return Object.fromEntries(profiles.map((p) => [p.name, p]));
 }
 
 interface ValidationRuleRow {
@@ -336,7 +334,7 @@ export async function discover(
   const warnings: string[] = [];
 
   console.log('Describing in-scope objects...');
-  const { available, objects } = await describeObjects(api, warnings, options.extraObjects ?? []);
+  const objects = await describeObjects(api, warnings, options.extraObjects ?? []);
   const existing = Object.values(objects)
     .filter((o) => o.exists)
     .map((o) => o.name);
@@ -363,18 +361,6 @@ export async function discover(
   console.log('Counting records...');
   const recordCounts = await countRecords(api, existing, warnings);
 
-  const informationalCounts: Record<string, number | null> = {};
-  for (const name of INFORMATIONAL_OBJECTS) {
-    if (!available.has(name.toLowerCase())) continue;
-    try {
-      const rows = await api.query<{ n: number }>(`SELECT COUNT(Id) n FROM ${name}`);
-      informationalCounts[name] = rows[0]?.n ?? 0;
-    } catch (error) {
-      informationalCounts[name] = null;
-      warnings.push(`${name}: informational count failed (${message(error)})`);
-    }
-  }
-
   console.log('Reading API limits...');
   let limits: LimitSnapshot = {};
   try {
@@ -392,7 +378,6 @@ export async function discover(
     features,
     statusValues,
     recordCounts,
-    informationalCounts,
     limits,
     warnings,
   };

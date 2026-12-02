@@ -88,9 +88,6 @@ program
         `Status ${key}: ${values.map((v) => `${v.value ?? '(blank)'} (${v.count})`).join(', ')}`,
       );
     }
-    for (const [name, count] of Object.entries(profile.informationalCounts)) {
-      console.log(`Not in scope:       ${name} has ${count ?? '?'} records`);
-    }
     for (const [name, l] of Object.entries(profile.limits)) {
       console.log(`Limit ${name}: ${l.Remaining} of ${l.Max} remaining`);
     }
