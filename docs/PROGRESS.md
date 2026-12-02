@@ -28,6 +28,7 @@ Spec: [ARCHITECTURE.md](ARCHITECTURE.md) (milestones in §19, decision log in §
 |---|---|---|---|
 | 2 Dec 2026 | ~6.2k activated contracts in the test sandbox have no opportunity, quote or order (rule CTR-01). Legal agreements to exclude (e.g. by record type), or real defects? | Rakesh | Open |
 | 2 Dec 2026 | Rules for standard `Quote` / `QuoteLineItem` (in scope per decision D1) to be defined and agreed | Rakesh | Open |
+| 2 Dec 2026 | Review the RCA requirements draft ([RCA-REQUIREMENTS.md](RCA-REQUIREMENTS.md)): 46 candidate checks (RCA-01 to RCA-46) with sources and confidence. Which to build first? Open items in its §7 (e.g. backdating, term units) | Rakesh | Open |
 
 ## Change log
 
