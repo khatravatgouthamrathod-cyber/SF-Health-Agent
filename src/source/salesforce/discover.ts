@@ -22,6 +22,8 @@ export interface ObjectProfile {
   exists: boolean;
   label?: string;
   custom?: boolean;
+  /** First 3 characters of the object's record Ids, used to resolve lookups. */
+  keyPrefix?: string;
   /** Fields visible to the running user, keyed by API name. */
   fields: Record<string, FieldProfile>;
   /** Fields that exist in the org but are hidden from the running user; null if unknown. */
@@ -109,6 +111,7 @@ export function toObjectProfile(
     exists: true,
     label: describe.label,
     custom: describe.custom,
+    ...(describe.keyPrefix ? { keyPrefix: describe.keyPrefix } : {}),
     fields,
     notVisibleFields: allFieldNames
       ? allFieldNames

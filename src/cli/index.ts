@@ -2,10 +2,12 @@
 import { writeFile } from 'node:fs/promises';
 import { Command } from 'commander';
 import { loadConfig } from '../core/config.js';
+import { runHealthCheck } from '../core/orchestrator.js';
 import { createRunContext } from '../core/run-context.js';
 import { fromConnection } from '../source/salesforce/api.js';
 import { checkAuth, ConnectorError } from '../source/salesforce/auth.js';
 import { discover } from '../source/salesforce/discover.js';
+import { countCheck } from '../source/salesforce/extract.js';
 
 const program = new Command();
 
@@ -97,6 +99,61 @@ program
     }
     console.log(`\nWrote ${ctx.paths.orgProfile}`);
   });
+
+program
+  .command('run')
+  .description(
+    'Run the health check: connect, discover, plan, extract, load (check/score/report: M4-M7)',
+  )
+  .requiredOption('--org <alias>', 'sf CLI org alias')
+  .requiredOption('--client <name>', 'client name (config/clients/<name>.yaml)')
+  .option('--pack <name...>', 'rule packs to run (default: from config)')
+  .option('--years <n>', 'data window in years (default: from config)', (v) => Number(v))
+  .option('--resume <runId>', 'resume a run from its first unfinished step')
+  .action(
+    async (opts: {
+      org: string;
+      client: string;
+      pack?: string[];
+      years?: number;
+      resume?: string;
+    }) => {
+      const { manifest, dir } = await runHealthCheck({
+        orgAlias: opts.org,
+        client: opts.client,
+        packs: opts.pack,
+        years: opts.years,
+        resumeRunId: opts.resume,
+      });
+
+      console.log('\nRow counts (extracted locally vs Salesforce COUNT() with the same filter):');
+      let mismatches = 0;
+      for (const [object, c] of Object.entries(manifest.counts)) {
+        const check = countCheck(c);
+        if (check === 'mismatch' || check === 'unknown') mismatches++;
+        const changed =
+          check === 'org changed during extraction'
+            ? ` (org changed during extraction: ${c.expected} before, ${c.expectedAfter} after)`
+            : check === 'ok'
+              ? ''
+              : ` ${check.toUpperCase()}`;
+        const added = (c.inWindow ?? 0) + (c.context ?? 0) - (c.extracted ?? 0);
+        console.log(
+          `  ${object.padEnd(28)} ${String(c.extracted ?? '-').padStart(9)} / ${String(c.expected ?? '-').padStart(9)}` +
+            `  ${check === 'mismatch' || check === 'unknown' ? '' : 'ok'}${changed}` +
+            `${added ? `  (+${added} parents fetched)` : ''}`,
+        );
+      }
+      const orphans = Object.entries(manifest.missingParents ?? {});
+      console.log(
+        orphans.length
+          ? `\nMissing parents (listed in table _missing_parent):\n${orphans.map(([k, n]) => `  ${k}: ${n}`).join('\n')}`
+          : '\nMissing parents: none',
+      );
+      if (mismatches) console.error(`\n${mismatches} objects have row count mismatches`);
+      console.log(`\nRun ${manifest.runId} folder: ${dir}`);
+    },
+  );
 
 try {
   await program.parseAsync();

@@ -661,7 +661,8 @@ dha diff         --run <runIdA> --run <runIdB>      compare two runs (after M7)
 
 | # | Date | Decision |
 |---|---|---|
-| D1 | 2 Dec 2026 | Standard `Quote` and `QuoteLineItem` are **in scope** alongside CPQ quotes (the lrn2uat sandbox holds ~26k standard quotes and ~228k lines). Extracted and loaded like other quote objects; rules for them are to be defined and agreed. |
+| D1 | 2 Dec 2026 | Standard `Quote` and `QuoteLineItem` are **in scope** alongside CPQ quotes (the lrn2uat sandbox holds ~26k standard quotes and ~228k lines). Extracted and loaded like other quote objects; rules for them are to be defined and agreed. "Still active" for a standard quote: its opportunity is open (`Opportunity.IsClosed = false`), as for CPQ quotes. |
+| D2 | 2 Dec 2026 | Open decision 7 (data window): **strict 4-year window for now** (`window.includeActiveOlder: false`). Older records that are still active are not extracted as in-window records; they appear only as context when referenced (missing-parent fill). The "still active" logic stays implemented and can be switched back on in config. |
 
 ---
 

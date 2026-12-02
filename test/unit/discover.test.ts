@@ -103,6 +103,9 @@ function fakeApi(): SfApi & { calls: string[] } {
       if (soql === 'SELECT COUNT(Id) n FROM SBQQ__Quote__c') return [{ n: 7 }] as T[];
       throw new Error(`unexpected query: ${soql}`);
     },
+    async count(soql: string) {
+      throw new Error(`unexpected count: ${soql}`);
+    },
     async toolingQuery<T>(soql: string): Promise<T[]> {
       calls.push(soql);
       if (soql.includes('WHERE Id =')) {

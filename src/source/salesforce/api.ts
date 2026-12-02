@@ -18,7 +18,15 @@ export interface DescribeObject {
   label: string;
   custom: boolean;
   queryable: boolean;
+  keyPrefix?: string | null;
   fields: DescribeField[];
+}
+
+/** Appends one entry to a run's audit log (logs/audit.jsonl). */
+export async function appendAudit(auditFile: string | undefined, api: string, text: string) {
+  if (!auditFile) return;
+  const entry = { at: new Date().toISOString(), api, text };
+  await appendFile(auditFile, JSON.stringify(entry) + '\n', 'utf8');
 }
 
 /**
@@ -30,6 +38,8 @@ export interface SfApi {
   describe(object: string): Promise<DescribeObject>;
   /** SOQL via the REST API, following every page. */
   query<T>(soql: string): Promise<T[]>;
+  /** Runs a `SELECT COUNT() FROM ...` query and returns the count. */
+  count(soql: string): Promise<number>;
   /** SOQL via the Tooling API, following every page. */
   toolingQuery<T>(soql: string): Promise<T[]>;
   /** GET a REST resource relative to /services/data/vXX.0, e.g. "/limits". */
@@ -43,11 +53,7 @@ interface Page<T> {
 }
 
 export function fromConnection(conn: Connection, auditFile?: string): SfApi {
-  const audit = async (api: string, text: string) => {
-    if (!auditFile) return;
-    const entry = { at: new Date().toISOString(), api, text };
-    await appendFile(auditFile, JSON.stringify(entry) + '\n', 'utf8');
-  };
+  const audit = (api: string, text: string) => appendAudit(auditFile, api, text);
 
   return {
     async describeGlobal() {
@@ -68,6 +74,11 @@ export function fromConnection(conn: Connection, auditFile?: string): SfApi {
         records.push(...page.records);
       }
       return records;
+    },
+    async count(soql: string) {
+      await audit('rest', soql);
+      const result = (await conn.query(soql)) as unknown as { totalSize: number };
+      return result.totalSize;
     },
     async toolingQuery<T>(soql: string) {
       await audit('tooling', soql);

@@ -1,5 +1,5 @@
 apiVersion: auto              # or e.g. "62.0"
-window: { years: 4, includeActiveOlder: true }
+window: { years: 4, includeActiveOlder: false }   # strict 4-year window for now (decision D2)
 packs: [basic-correctness]
 limits:
   apiFloorPct: 20

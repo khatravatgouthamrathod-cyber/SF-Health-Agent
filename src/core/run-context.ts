@@ -1,5 +1,68 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+
+export type StepName =
+  'connect' | 'discover' | 'plan' | 'extract' | 'load' | 'check' | 'score' | 'report';
+
+export const STEPS: StepName[] = [
+  'connect',
+  'discover',
+  'plan',
+  'extract',
+  'load',
+  'check',
+  'score',
+  'report',
+];
+
+export interface StepStatus {
+  status: 'pending' | 'running' | 'done' | 'failed';
+  startedAt?: string;
+  finishedAt?: string;
+  error?: string;
+}
+
+/** manifest.json (ARCHITECTURE.md Appendix C). */
+export interface RunManifest {
+  runId: string;
+  client: string;
+  orgAlias: string;
+  orgId: string;
+  startedAt: string;
+  finishedAt?: string;
+  configSnapshot: unknown;
+  packs: { name: string; version: string }[];
+  window: { start: string; includeActiveOlder: boolean };
+  steps: Record<StepName, StepStatus>;
+  /** object -> Bulk API 2.0 job id */
+  bulkJobs: Record<string, string>;
+  /**
+   * expected / expectedAfter: SOQL COUNT() with the window filter just before the bulk job
+   * and after download; extracted: rows the window query returned; inWindow/context: rows
+   * loaded, after the missing-parent fill.
+   */
+  counts: Record<
+    string,
+    {
+      expected?: number;
+      expectedAfter?: number;
+      extracted?: number;
+      inWindow?: number;
+      context?: number;
+    }
+  >;
+  /** "Object.Field" -> number of references whose parent could not be found. */
+  missingParents?: Record<string, number>;
+  limits?: { before?: unknown; after?: unknown };
+}
+
+export async function readManifest(file: string): Promise<RunManifest> {
+  return JSON.parse(await readFile(file, 'utf8')) as RunManifest;
+}
+
+export async function writeManifest(file: string, manifest: RunManifest) {
+  await writeFile(file, JSON.stringify(manifest, null, 2), 'utf8');
+}
 
 export interface RunContext {
   runId: string;
@@ -62,6 +125,17 @@ export async function createRunContext(options: {
   runsDir?: string;
 }): Promise<RunContext> {
   const ctx = runContextFor({ ...options, runId: newRunId() });
-  await mkdir(path.dirname(ctx.paths.auditLog), { recursive: true });
+  await ensureRunDirs(ctx);
   return ctx;
+}
+
+export async function ensureRunDirs(ctx: RunContext) {
+  for (const dir of [
+    path.dirname(ctx.paths.auditLog),
+    ctx.paths.rawDir,
+    ctx.paths.resultsDir,
+    ctx.paths.reportDir,
+  ]) {
+    await mkdir(dir, { recursive: true });
+  }
 }

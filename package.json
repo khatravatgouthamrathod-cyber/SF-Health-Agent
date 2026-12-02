@@ -21,6 +21,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@duckdb/node-api": "^2.0.1-r.1",
     "@salesforce/core": "^9.6.0",
     "commander": "^15.1.0",
     "yaml": "^2.9.1",

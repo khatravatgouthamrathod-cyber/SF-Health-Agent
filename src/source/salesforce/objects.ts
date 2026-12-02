@@ -18,7 +18,8 @@ export interface InScopeObject {
 export const IN_SCOPE_OBJECTS: InScopeObject[] = [
   { name: 'Account', layer: 'Customer master', window: 'referenced' },
   { name: 'Contact', layer: 'Customer master', window: 'referenced' },
-  { name: 'User', layer: 'Cross-chain', window: 'referenced' },
+  // Users are few and needed as owners everywhere, so all are extracted.
+  { name: 'User', layer: 'Cross-chain', window: 'all' },
   { name: 'Product2', layer: 'Product catalog', window: 'all' },
   { name: 'Pricebook2', layer: 'Pricing', window: 'all' },
   { name: 'PricebookEntry', layer: 'Pricing', window: 'all' },

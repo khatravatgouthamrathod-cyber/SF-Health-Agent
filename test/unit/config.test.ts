@@ -31,7 +31,7 @@ describe('loadConfig', () => {
   it('loads and validates the repo default config', async () => {
     const { config, client } = await loadConfig({ configDir: repoConfig });
     expect(config.apiVersion).toBe('auto');
-    expect(config.window).toEqual({ years: 4, includeActiveOlder: true });
+    expect(config.window).toEqual({ years: 4, includeActiveOlder: false });
     expect(config.scoring.weights).toEqual({ Critical: 10, High: 5, Medium: 2, Low: 1 });
     expect(client).toBeUndefined();
   });
@@ -49,7 +49,7 @@ describe('loadConfig', () => {
       overrides: { apiVersion: '62.0', window: { years: 2 } },
     });
     expect(config.apiVersion).toBe('62.0');
-    expect(config.window).toEqual({ years: 2, includeActiveOlder: true });
+    expect(config.window).toEqual({ years: 2, includeActiveOlder: false });
   });
 
   it('rejects an invalid default config with the failing path', async () => {
