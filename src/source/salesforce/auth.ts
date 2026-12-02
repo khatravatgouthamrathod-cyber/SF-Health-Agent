@@ -79,17 +79,23 @@ export async function connect(
   }
 }
 
-/** Pre-flight: confirms the login works and reports org, user, API version and packages. */
-export async function checkAuth(alias: string, apiVersion: string): Promise<OrgIdentity> {
+/**
+ * Pre-flight: confirms the login works and reports org, user, API version and packages.
+ * Returns the open connection so later steps can reuse it.
+ */
+export async function checkAuth(
+  alias: string,
+  apiVersion: string,
+): Promise<{ identity: OrgIdentity; conn: Connection }> {
   const { org, conn } = await connect(alias, apiVersion);
 
-  let identity;
+  let user;
   try {
-    identity = await conn.identity();
+    user = await conn.identity();
   } catch (error) {
     throw new ConnectorError(describeAuthError(alias, error));
   }
-  console.log(`Connected to ${conn.instanceUrl} as ${identity.username}`);
+  console.log(`Connected to ${conn.instanceUrl} as ${user.username}`);
 
   let packageRecords: InstalledPackageRecord[];
   try {
@@ -106,14 +112,15 @@ export async function checkAuth(alias: string, apiVersion: string): Promise<OrgI
     );
   }
 
-  return {
+  const identity: OrgIdentity = {
     alias,
     orgId: org.getOrgId(),
-    username: identity.username,
-    userId: identity.user_id,
-    userDisplayName: identity.display_name,
+    username: user.username,
+    userId: user.user_id,
+    userDisplayName: user.display_name,
     instanceUrl: conn.instanceUrl,
     apiVersion: conn.getApiVersion(),
     ...detectPackages(packageRecords),
   };
+  return { identity, conn };
 }

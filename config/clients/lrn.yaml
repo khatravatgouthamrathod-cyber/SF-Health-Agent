@@ -1,0 +1,4 @@
+client: lrn
+orgAlias: lrn2uat
+rules: {}       # client rule decisions (Approve / Modify / Drop) - to come from the rule catalog Sheet
+statusMap: {}   # to be seeded from discovery's status values and confirmed by the client

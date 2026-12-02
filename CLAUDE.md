@@ -21,4 +21,6 @@ Read docs/ARCHITECTURE.md before any change. It is the source of truth.
 ## Progress
 
 - M1 Scaffold + auth: done (2026-12-02, verified against lrn2uat sandbox: CPQ SBQQ 262.7, no Billing, API 68.0)
-- M2 Discovery: next
+- M2 Discovery: done (2026-12-02, `dha discover --org lrn2uat --client lrn`: 27/27 objects, 121 validation rules with formulas)
+- M3 Extract + load: next
+- Open question for owner: lrn2uat also has standard Quote (~26k) / QuoteLineItem (~228k) records, outside the spec's CPQ-only scope
