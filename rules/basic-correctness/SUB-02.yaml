@@ -1,0 +1,27 @@
+id: SUB-02
+version: 1
+status: approved
+title: Subscription has no product or no account
+layer: Contracts & subscriptions
+object: SBQQ__Subscription__c
+severity: Critical
+category: Referential integrity
+why: Installed base needs both what was sold and who owns it
+requires:
+  objects: [SBQQ__Subscription__c, Product2, Account]
+  fields: [SBQQ__Subscription__c.SBQQ__Product__c, SBQQ__Subscription__c.SBQQ__Account__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__subscription__c WHERE _in_window
+failures: |
+  SELECT s.id AS record_id, s.name AS record_name, s.sbqq__account__c AS account_id,
+         json_object('productId', s.sbqq__product__c, 'accountId', s.sbqq__account__c,
+                     'productProblem', CASE WHEN s.sbqq__product__c IS NULL THEN 'missing'
+                                            WHEN p.id IS NULL THEN 'not found' END,
+                     'accountProblem', CASE WHEN s.sbqq__account__c IS NULL THEN 'missing'
+                                            WHEN a.id IS NULL THEN 'not found' END) AS detail
+  FROM sbqq__subscription__c s
+  LEFT JOIN product2 p ON p.id = s.sbqq__product__c
+  LEFT JOIN account a ON a.id = s.sbqq__account__c
+  WHERE s._in_window AND (p.id IS NULL OR a.id IS NULL)

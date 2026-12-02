@@ -1,0 +1,26 @@
+id: AST-02
+version: 1
+status: approved
+title: Net quantity across an asset and its revisions is below zero
+layer: Assets
+object: Asset
+severity: Critical
+category: Reconciliation
+why: A negative installed quantity cannot exist in the target and signals broken amendment history
+requires:
+  objects: [Asset]
+  fields: [Asset.Quantity, Asset.SBQQ__RevisedAsset__c, Asset.AccountId]
+  features: []
+params: {}
+population: |
+  SELECT id FROM asset WHERE _in_window AND sbqq__revisedasset__c IS NULL
+failures: |
+  WITH net AS (
+    SELECT coalesce(sbqq__revisedasset__c, id) AS root_id, sum(quantity) AS net_qty
+    FROM asset
+    GROUP BY 1
+  )
+  SELECT r.id AS record_id, r.name AS record_name, r.accountid AS account_id,
+         json_object('netQuantity', n.net_qty) AS detail
+  FROM net n JOIN asset r ON r.id = n.root_id
+  WHERE r._in_window AND r.sbqq__revisedasset__c IS NULL AND n.net_qty < 0

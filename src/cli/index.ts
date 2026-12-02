@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-import { writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { Command } from 'commander';
 import { loadConfig } from '../core/config.js';
 import { runHealthCheck } from '../core/orchestrator.js';
+import { loadRules } from '../rules/loader.js';
 import { createRunContext } from '../core/run-context.js';
 import { fromConnection } from '../source/salesforce/api.js';
 import { checkAuth, ConnectorError } from '../source/salesforce/auth.js';
@@ -118,7 +121,7 @@ program
       years?: number;
       resume?: string;
     }) => {
-      const { manifest, dir } = await runHealthCheck({
+      const { manifest, dir, ruleResults } = await runHealthCheck({
         orgAlias: opts.org,
         client: opts.client,
         packs: opts.pack,
@@ -151,9 +154,62 @@ program
           : '\nMissing parents: none',
       );
       if (mismatches) console.error(`\n${mismatches} objects have row count mismatches`);
+
+      const failed = ruleResults
+        .filter((r) => r.status === 'failed')
+        .sort((a, b) => b.failed - a.failed);
+      if (failed.length) {
+        console.log('\nFailing rules (failures stored in table rule_failure):');
+        for (const r of failed) {
+          const pct = r.passRate === null ? '' : ` (${((1 - r.passRate) * 100).toFixed(2)}%)`;
+          console.log(
+            `  ${r.ruleId.padEnd(8)} ${String(r.failed).padStart(7)} of ${r.population}${pct}${r.scored ? '' : '  [draft, not scored]'}`,
+          );
+        }
+      }
+      for (const r of ruleResults.filter((x) => x.status === 'error')) {
+        console.error(`  ${r.ruleId} ERROR: ${r.error}`);
+      }
       console.log(`\nRun ${manifest.runId} folder: ${dir}`);
     },
   );
+
+const rules = program.command('rules').description('Rule pack tools');
+
+rules
+  .command('list')
+  .description('List the rules in the configured packs')
+  .option('--pack <name...>', 'rule packs (default: from config)')
+  .action(async (opts: { pack?: string[] }) => {
+    const { config } = await loadConfig();
+    const loaded = await loadRules({
+      rulesDir: path.resolve('rules'),
+      packs: opts.pack ?? config.packs,
+    });
+    for (const r of loaded.rules) {
+      console.log(
+        `${r.id.padEnd(8)} ${r.severity.padEnd(8)} ${r.status.padEnd(8)} ${r.object.padEnd(24)} ${r.title}`,
+      );
+    }
+    console.log(`\n${loaded.rules.length} rules`);
+  });
+
+rules
+  .command('validate')
+  .description(
+    'Validate every rule file (schema, file names, unique ids); SQL is checked when rules run',
+  )
+  .option('--pack <name...>', 'rule packs (default: every pack in rules/)')
+  .action(async (opts: { pack?: string[] }) => {
+    const rulesDir = path.resolve('rules');
+    const packNames =
+      opts.pack ??
+      (await readdir(rulesDir, { withFileTypes: true }))
+        .filter((d) => d.isDirectory() && existsSync(path.join(rulesDir, d.name, 'pack.yaml')))
+        .map((d) => d.name);
+    const loaded = await loadRules({ rulesDir, packs: packNames });
+    console.log(`${loaded.rules.length} rules in ${packNames.join(', ')}: schema OK, ids unique`);
+  });
 
 try {
   await program.parseAsync();

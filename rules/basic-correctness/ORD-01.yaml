@@ -1,0 +1,23 @@
+id: ORD-01
+version: 1
+status: approved
+title: Activated order with no order products
+layer: Orders
+object: Order
+severity: Critical
+category: Consistency
+why: An activated order with nothing on it has no products to fulfil, bill or turn into assets
+requires:
+  objects: [Order, OrderItem]
+  fields: [Order.Status, Order.AccountId, Order.OrderNumber, Order.EffectiveDate, OrderItem.OrderId]
+  features: []
+params:
+  statuses: [Activated]
+population: |
+  SELECT id FROM "order" WHERE _in_window AND list_contains($statuses, status)
+failures: |
+  SELECT o.id AS record_id, coalesce(o.name, o.ordernumber) AS record_name, o.accountid AS account_id,
+         json_object('status', o.status, 'effectiveDate', o.effectivedate) AS detail
+  FROM "order" o
+  WHERE o._in_window AND list_contains($statuses, o.status)
+    AND NOT EXISTS (SELECT 1 FROM orderitem i WHERE i.orderid = o.id)

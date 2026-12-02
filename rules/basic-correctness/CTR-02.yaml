@@ -1,0 +1,24 @@
+id: CTR-02
+version: 1
+status: approved
+title: End date before start date, or no end date on a contract that is not evergreen
+layer: Contracts & subscriptions
+object: Contract
+severity: Critical
+category: Validity
+why: Contract dates drive renewals and term-based pricing; impossible or missing dates break both
+requires:
+  objects: [Contract]
+  fields: [Contract.StartDate, Contract.EndDate, Contract.SBQQ__Evergreen__c, Contract.AccountId, Contract.ContractNumber]
+  features: []
+params: {}
+population: |
+  SELECT id FROM contract WHERE _in_window
+failures: |
+  SELECT id AS record_id, coalesce(name, contractnumber) AS record_name, accountid AS account_id,
+         json_object('startDate', startdate, 'endDate', enddate, 'evergreen', sbqq__evergreen__c,
+                     'problem', CASE WHEN enddate < startdate
+                                     THEN 'end before start' ELSE 'no end date' END) AS detail
+  FROM contract
+  WHERE _in_window
+    AND (enddate < startdate OR (enddate IS NULL AND NOT coalesce(sbqq__evergreen__c, false)))

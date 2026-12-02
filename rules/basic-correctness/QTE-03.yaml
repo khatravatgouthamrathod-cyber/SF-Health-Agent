@@ -1,0 +1,31 @@
+id: QTE-03
+version: 2
+status: approved
+title: Amendment quote not linked to the contract it amends
+layer: Quoting
+object: SBQQ__Quote__c
+severity: Critical
+category: Referential integrity
+why: An amendment without its contract cannot be placed in the contract's history
+# v2: the contract may be linked on the quote (Master Contract) or on its opportunity
+# (Amended Contract); CPQ amendments commonly carry only the opportunity link.
+requires:
+  objects: [SBQQ__Quote__c, Contract, Opportunity]
+  fields: [SBQQ__Quote__c.SBQQ__Type__c, SBQQ__Quote__c.SBQQ__MasterContract__c, SBQQ__Quote__c.SBQQ__Account__c, SBQQ__Quote__c.SBQQ__Opportunity2__c, Opportunity.SBQQ__AmendedContract__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__quote__c WHERE _in_window AND sbqq__type__c = 'Amendment'
+failures: |
+  SELECT q.id AS record_id, q.name AS record_name, q.sbqq__account__c AS account_id,
+         json_object('masterContractId', q.sbqq__mastercontract__c,
+                     'opportunityAmendedContractId', o.sbqq__amendedcontract__c,
+                     'problem', CASE WHEN q.sbqq__mastercontract__c IS NULL AND o.sbqq__amendedcontract__c IS NULL
+                                     THEN 'no contract linked' ELSE 'linked contract not found' END) AS detail
+  FROM sbqq__quote__c q
+  LEFT JOIN opportunity o ON o.id = q.sbqq__opportunity2__c
+  WHERE q._in_window AND q.sbqq__type__c = 'Amendment'
+    AND NOT EXISTS (
+      SELECT 1 FROM contract c
+      WHERE c.id = q.sbqq__mastercontract__c OR c.id = o.sbqq__amendedcontract__c
+    )

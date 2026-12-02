@@ -1,0 +1,22 @@
+id: SUB-04
+version: 1
+status: approved
+title: Subscription end date before start date
+layer: Contracts & subscriptions
+object: SBQQ__Subscription__c
+severity: Critical
+category: Validity
+why: An impossible service period breaks proration, renewal and term calculations
+requires:
+  objects: [SBQQ__Subscription__c]
+  fields: [SBQQ__Subscription__c.SBQQ__StartDate__c, SBQQ__Subscription__c.SBQQ__EndDate__c, SBQQ__Subscription__c.SBQQ__Account__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__subscription__c
+  WHERE _in_window AND sbqq__startdate__c IS NOT NULL AND sbqq__enddate__c IS NOT NULL
+failures: |
+  SELECT id AS record_id, name AS record_name, sbqq__account__c AS account_id,
+         json_object('startDate', sbqq__startdate__c, 'endDate', sbqq__enddate__c) AS detail
+  FROM sbqq__subscription__c
+  WHERE _in_window AND sbqq__enddate__c < sbqq__startdate__c

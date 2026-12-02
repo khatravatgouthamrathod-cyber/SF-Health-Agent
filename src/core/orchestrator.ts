@@ -7,6 +7,10 @@ import { checkAuth, ConnectorError, type OrgIdentity } from '../source/salesforc
 import { discover, type OrgProfile } from '../source/salesforce/discover.js';
 import { extract } from '../source/salesforce/extract.js';
 import { limitsBelowFloor, readLimits } from '../source/salesforce/limits.js';
+import { environmentFromPlan, planSkippedRules, runRules } from '../rules/executor.js';
+import { loadRules, requiredFields } from '../rules/loader.js';
+import type { RuleResult } from '../rules/schema.js';
+import { openDatabase } from '../store/duckdb.js';
 import { loadDatabase } from '../store/load.js';
 import { configSchema, loadConfig } from './config.js';
 import { buildPlan, type Plan } from './plan.js';
@@ -35,10 +39,12 @@ export interface RunOutcome {
   runId: string;
   dir: string;
   manifest: RunManifest;
+  /** Empty when the check step had already run (resume); read rule_result instead. */
+  ruleResults: RuleResult[];
 }
 
 /** Steps implemented so far; the rest arrive with later milestones (ARCHITECTURE.md §19). */
-const IMPLEMENTED: StepName[] = ['connect', 'discover', 'plan', 'extract', 'load'];
+const IMPLEMENTED: StepName[] = ['connect', 'discover', 'plan', 'extract', 'load', 'check'];
 
 /** Copies everything written to stdout/stderr into logs/run.log until the returned stop(). */
 function captureConsole(file: string) {
@@ -169,9 +175,19 @@ export async function runHealthCheck(options: RunOptions): Promise<RunOutcome> {
     });
     profile ??= JSON.parse(await readFile(ctx.paths.orgProfile, 'utf8')) as OrgProfile;
 
+    const { packs, rules } = await loadRules({
+      rulesDir: path.resolve('rules'),
+      packs: config.packs,
+      client,
+    });
+    manifest.packs = packs.map((p) => ({ name: p.name, version: p.version }));
+    console.log(`Loaded ${rules.length} rules from ${packs.map((p) => p.name).join(', ')}`);
+
     await step('plan', async () => {
-      plan = buildPlan(profile!, config, client);
+      plan = buildPlan(profile!, config, client, requiredFields(rules));
+      plan.skippedRules = planSkippedRules(rules, environmentFromPlan(plan, profile!));
       await writeFile(ctx.paths.plan, JSON.stringify(plan, null, 2), 'utf8');
+      for (const s of plan.skippedRules) console.log(`${s.ruleId}: will be skipped (${s.reason})`);
       for (const o of Object.values(plan.objects)) {
         if (o.dropped.length) {
           console.log(
@@ -221,9 +237,27 @@ export async function runHealthCheck(options: RunOptions): Promise<RunOutcome> {
       }
     });
 
+    let ruleResults: RuleResult[] = [];
+    await step('check', async () => {
+      const db = await openDatabase(ctx.paths.database);
+      try {
+        ruleResults = await runRules(db.conn, rules, environmentFromPlan(plan!, profile!), {
+          runId: ctx.runId,
+          timeoutSec: config.limits.ruleTimeoutSec,
+          maxStoredFailures: config.limits.maxStoredFailuresPerRule,
+        });
+      } finally {
+        db.close();
+      }
+      const by = (s: RuleResult['status']) => ruleResults.filter((r) => r.status === s).length;
+      console.log(
+        `Rules: ${by('passed')} passed, ${by('failed')} failed, ${by('skipped')} skipped, ${by('error')} errors`,
+      );
+    });
+
     const pending = STEPS.filter((s) => !IMPLEMENTED.includes(s));
-    console.log(`Steps not built yet: ${pending.join(', ')} (milestones M4-M7)`);
-    return { runId: ctx.runId, dir: ctx.dir, manifest };
+    console.log(`Steps not built yet: ${pending.join(', ')} (milestones M6-M7)`);
+    return { runId: ctx.runId, dir: ctx.dir, manifest, ruleResults };
   } finally {
     stopCapture();
   }

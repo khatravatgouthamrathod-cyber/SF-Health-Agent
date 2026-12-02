@@ -663,6 +663,8 @@ dha diff         --run <runIdA> --run <runIdB>      compare two runs (after M7)
 |---|---|---|
 | D1 | 2 Dec 2026 | Standard `Quote` and `QuoteLineItem` are **in scope** alongside CPQ quotes (the lrn2uat sandbox holds ~26k standard quotes and ~228k lines). Extracted and loaded like other quote objects; rules for them are to be defined and agreed. "Still active" for a standard quote: its opportunity is open (`Opportunity.IsClosed = false`), as for CPQ quotes. |
 | D2 | 2 Dec 2026 | Open decision 7 (data window): **strict 4-year window for now** (`window.includeActiveOlder: false`). Older records that are still active are not extracted as in-window records; they appear only as context when referenced (missing-parent fill). The "still active" logic stays implemented and can be switched back on in config. |
+| D3 | 2 Dec 2026 | The tool is generic, not client-specific: client config is an optional override and every rule runs at its catalog default without one. **Build order changed:** M4 rule engine (with the 19 Critical rules), then the RCA-readiness pack (M8, Phase 2) ahead of M5–M7. |
+| D4 | 2 Dec 2026 | RCA requirements (mandatory fields, lengths, number precision, allowed values, CPQ→RCA mapping, unsupported features) are **drafted from Salesforce documentation** with sources cited. RCA-readiness rules start as `status: draft` (reported, not scored) until reviewed by the owner or an RCA expert. |
 
 ---
 

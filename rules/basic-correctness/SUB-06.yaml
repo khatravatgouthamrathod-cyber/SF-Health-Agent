@@ -1,0 +1,28 @@
+id: SUB-06
+version: 1
+status: approved
+title: Net quantity across a subscription and its amendments is below zero
+layer: Contracts & subscriptions
+object: SBQQ__Subscription__c
+severity: Critical
+category: Reconciliation
+why: A negative installed quantity cannot exist in the target and signals broken amendment history
+requires:
+  objects: [SBQQ__Subscription__c]
+  fields: [SBQQ__Subscription__c.SBQQ__Quantity__c, SBQQ__Subscription__c.SBQQ__RevisedSubscription__c, SBQQ__Subscription__c.SBQQ__Contract__c, SBQQ__Subscription__c.SBQQ__Account__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__subscription__c
+  WHERE _in_window AND sbqq__revisedsubscription__c IS NULL
+failures: |
+  WITH net AS (
+    SELECT coalesce(sbqq__revisedsubscription__c, id) AS root_id,
+           sum(sbqq__quantity__c) AS net_qty
+    FROM sbqq__subscription__c
+    GROUP BY 1
+  )
+  SELECT r.id AS record_id, r.name AS record_name, r.sbqq__account__c AS account_id,
+         json_object('netQuantity', n.net_qty, 'contractId', r.sbqq__contract__c) AS detail
+  FROM net n JOIN sbqq__subscription__c r ON r.id = n.root_id
+  WHERE r._in_window AND r.sbqq__revisedsubscription__c IS NULL AND n.net_qty < 0

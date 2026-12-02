@@ -1,0 +1,25 @@
+id: QLI-01
+version: 1
+status: approved
+title: Quote line with no product, or the product no longer exists
+layer: Quoting
+object: SBQQ__QuoteLine__c
+severity: Critical
+category: Referential integrity
+why: A line without a product cannot be priced, ordered or turned into an asset
+requires:
+  objects: [SBQQ__QuoteLine__c, SBQQ__Quote__c, Product2]
+  fields: [SBQQ__QuoteLine__c.SBQQ__Product__c, SBQQ__QuoteLine__c.SBQQ__Quote__c, SBQQ__Quote__c.SBQQ__Account__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__quoteline__c WHERE _in_window
+failures: |
+  SELECT l.id AS record_id, l.name AS record_name, q.sbqq__account__c AS account_id,
+         json_object('quoteId', l.sbqq__quote__c, 'productId', l.sbqq__product__c,
+                     'problem', CASE WHEN l.sbqq__product__c IS NULL
+                                     THEN 'no product' ELSE 'product not found' END) AS detail
+  FROM sbqq__quoteline__c l LEFT JOIN sbqq__quote__c q ON q.id = l.sbqq__quote__c
+  WHERE l._in_window
+    AND (l.sbqq__product__c IS NULL
+         OR NOT EXISTS (SELECT 1 FROM product2 p WHERE p.id = l.sbqq__product__c))

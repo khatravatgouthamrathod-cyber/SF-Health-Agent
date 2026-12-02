@@ -1,0 +1,24 @@
+id: SUB-03
+version: 1
+status: approved
+title: Subscription start or end date missing (non-evergreen)
+layer: Contracts & subscriptions
+object: SBQQ__Subscription__c
+severity: Critical
+category: Completeness
+why: Term dates define the service period; without them the subscription cannot be represented over time
+requires:
+  objects: [SBQQ__Subscription__c, Contract]
+  fields: [SBQQ__Subscription__c.SBQQ__StartDate__c, SBQQ__Subscription__c.SBQQ__EndDate__c, SBQQ__Subscription__c.SBQQ__Contract__c, SBQQ__Subscription__c.SBQQ__Account__c, Contract.SBQQ__Evergreen__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__subscription__c WHERE _in_window
+failures: |
+  SELECT s.id AS record_id, s.name AS record_name, s.sbqq__account__c AS account_id,
+         json_object('startDate', s.sbqq__startdate__c, 'endDate', s.sbqq__enddate__c,
+                     'contractEvergreen', c.sbqq__evergreen__c) AS detail
+  FROM sbqq__subscription__c s LEFT JOIN contract c ON c.id = s.sbqq__contract__c
+  WHERE s._in_window
+    AND (s.sbqq__startdate__c IS NULL
+         OR (s.sbqq__enddate__c IS NULL AND NOT coalesce(c.sbqq__evergreen__c, false)))

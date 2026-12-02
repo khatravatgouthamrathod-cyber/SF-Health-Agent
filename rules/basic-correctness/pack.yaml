@@ -1,0 +1,3 @@
+name: basic-correctness
+version: "0.1.0"
+description: Basic data correctness checks across the CPQ + Sales Cloud chain (ARCHITECTURE.md Appendix B).

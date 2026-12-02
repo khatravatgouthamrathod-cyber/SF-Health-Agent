@@ -1,0 +1,40 @@
+id: BND-03
+version: 1
+status: approved
+title: "Circular bundle: a product contains itself, directly or through nested bundles"
+layer: Product catalog
+object: SBQQ__ProductOption__c
+severity: Critical
+category: Referential integrity
+why: A bundle that contains itself cannot be configured or rebuilt as a bundle structure in the target
+requires:
+  objects: [SBQQ__ProductOption__c]
+  fields: [SBQQ__ProductOption__c.SBQQ__ConfiguredSKU__c, SBQQ__ProductOption__c.SBQQ__OptionalSKU__c]
+  features: []
+params:
+  max_depth: 20
+population: |
+  SELECT id FROM sbqq__productoption__c
+  WHERE _in_window AND sbqq__configuredsku__c IS NOT NULL AND sbqq__optionalsku__c IS NOT NULL
+failures: |
+  WITH RECURSIVE edges AS (
+    SELECT id, sbqq__configuredsku__c AS parent, sbqq__optionalsku__c AS child
+    FROM sbqq__productoption__c
+    WHERE sbqq__configuredsku__c IS NOT NULL AND sbqq__optionalsku__c IS NOT NULL
+  ),
+  walk(start_option, start_parent, node, path) AS (
+    SELECT id, parent, child, [parent, child] FROM edges
+    UNION ALL
+    SELECT w.start_option, w.start_parent, e.child, list_append(w.path, e.child)
+    FROM walk w JOIN edges e ON e.parent = w.node
+    WHERE w.node <> w.start_parent
+      AND len(w.path) < $max_depth
+      AND (NOT list_contains(w.path, e.child) OR e.child = w.start_parent)
+  ),
+  cycles AS (
+    SELECT start_option, min(path) AS path FROM walk WHERE node = start_parent GROUP BY 1
+  )
+  SELECT o.id AS record_id, o.name AS record_name, CAST(NULL AS VARCHAR) AS account_id,
+         json_object('productPath', c.path) AS detail
+  FROM cycles c JOIN sbqq__productoption__c o ON o.id = c.start_option
+  WHERE o._in_window

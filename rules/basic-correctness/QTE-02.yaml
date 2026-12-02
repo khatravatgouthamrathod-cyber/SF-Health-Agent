@@ -1,0 +1,28 @@
+id: QTE-02
+version: 1
+status: approved
+title: More than one primary quote on the same opportunity
+layer: Quoting
+object: SBQQ__Quote__c
+severity: Critical
+category: Duplicates
+why: The opportunity's products and amounts come from one primary quote; two make the source of truth ambiguous
+requires:
+  objects: [SBQQ__Quote__c]
+  fields: [SBQQ__Quote__c.SBQQ__Primary__c, SBQQ__Quote__c.SBQQ__Opportunity2__c, SBQQ__Quote__c.SBQQ__Account__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__quote__c
+  WHERE _in_window AND coalesce(sbqq__primary__c, false) AND sbqq__opportunity2__c IS NOT NULL
+failures: |
+  WITH multi AS (
+    SELECT sbqq__opportunity2__c AS opportunity_id, count(*) AS n
+    FROM sbqq__quote__c
+    WHERE coalesce(sbqq__primary__c, false) AND sbqq__opportunity2__c IS NOT NULL
+    GROUP BY 1 HAVING count(*) > 1
+  )
+  SELECT q.id AS record_id, q.name AS record_name, q.sbqq__account__c AS account_id,
+         json_object('opportunityId', q.sbqq__opportunity2__c, 'primaryQuotes', m.n) AS detail
+  FROM sbqq__quote__c q JOIN multi m ON m.opportunity_id = q.sbqq__opportunity2__c
+  WHERE q._in_window AND coalesce(q.sbqq__primary__c, false)

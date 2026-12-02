@@ -1,0 +1,25 @@
+id: SUB-05
+version: 1
+status: approved
+title: Negative-quantity subscription (an amendment reduction) not linked to the subscription it reduces
+layer: Contracts & subscriptions
+object: SBQQ__Subscription__c
+severity: Critical
+category: Referential integrity
+why: A reduction that is not tied to what it reduces makes the net installed quantity wrong
+requires:
+  objects: [SBQQ__Subscription__c]
+  fields: [SBQQ__Subscription__c.SBQQ__Quantity__c, SBQQ__Subscription__c.SBQQ__RevisedSubscription__c, SBQQ__Subscription__c.SBQQ__Account__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__subscription__c WHERE _in_window AND sbqq__quantity__c < 0
+failures: |
+  SELECT s.id AS record_id, s.name AS record_name, s.sbqq__account__c AS account_id,
+         json_object('quantity', s.sbqq__quantity__c, 'revisedSubscriptionId', s.sbqq__revisedsubscription__c,
+                     'problem', CASE WHEN s.sbqq__revisedsubscription__c IS NULL
+                                     THEN 'not linked' ELSE 'linked subscription not found' END) AS detail
+  FROM sbqq__subscription__c s
+  WHERE s._in_window AND s.sbqq__quantity__c < 0
+    AND (s.sbqq__revisedsubscription__c IS NULL
+         OR NOT EXISTS (SELECT 1 FROM sbqq__subscription__c r WHERE r.id = s.sbqq__revisedsubscription__c))

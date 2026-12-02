@@ -1,0 +1,29 @@
+id: CTR-01
+version: 1
+status: approved
+title: Activated contract with no subscriptions and no assets
+layer: Contracts & subscriptions
+object: Contract
+severity: Critical
+category: Consistency
+why: An active contract with nothing under it gives nothing to renew, amend or migrate as installed base
+requires:
+  objects: [Contract, SBQQ__Subscription__c, Asset, OrderItem, Order]
+  fields: [Contract.Status, Contract.AccountId, Contract.ContractNumber, Contract.StartDate, Contract.EndDate, SBQQ__Subscription__c.SBQQ__Contract__c, Asset.SBQQ__OrderProduct__c, OrderItem.OrderId, Order.ContractId]
+  features: []
+params:
+  statuses: [Activated]
+population: |
+  SELECT id FROM contract WHERE _in_window AND list_contains($statuses, status)
+failures: |
+  SELECT c.id AS record_id, coalesce(c.name, c.contractnumber) AS record_name, c.accountid AS account_id,
+         json_object('status', c.status, 'startDate', c.startdate, 'endDate', c.enddate) AS detail
+  FROM contract c
+  WHERE c._in_window AND list_contains($statuses, c.status)
+    AND NOT EXISTS (SELECT 1 FROM sbqq__subscription__c s WHERE s.sbqq__contract__c = c.id)
+    AND NOT EXISTS (
+      SELECT 1 FROM asset a
+      JOIN orderitem i ON i.id = a.sbqq__orderproduct__c
+      JOIN "order" o ON o.id = i.orderid
+      WHERE o.contractid = c.id
+    )

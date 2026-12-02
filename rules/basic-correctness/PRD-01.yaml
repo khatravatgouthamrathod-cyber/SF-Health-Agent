@@ -1,0 +1,28 @@
+id: PRD-01
+version: 1
+status: approved
+title: Same product code used by more than one product
+layer: Product catalog
+object: Product2
+severity: Critical
+category: Duplicates
+why: Product code is the usual migration key; duplicates make products ambiguous in the target catalog
+requires:
+  objects: [Product2]
+  fields: [Product2.ProductCode]
+  features: []
+params: {}
+population: |
+  SELECT id FROM product2
+  WHERE _in_window AND productcode IS NOT NULL AND trim(productcode) <> ''
+failures: |
+  WITH dupes AS (
+    SELECT lower(trim(productcode)) AS code, count(*) AS n
+    FROM product2
+    WHERE productcode IS NOT NULL AND trim(productcode) <> ''
+    GROUP BY 1 HAVING count(*) > 1
+  )
+  SELECT p.id AS record_id, p.name AS record_name, CAST(NULL AS VARCHAR) AS account_id,
+         json_object('productCode', p.productcode, 'productsWithCode', d.n) AS detail
+  FROM product2 p JOIN dupes d ON lower(trim(p.productcode)) = d.code
+  WHERE p._in_window

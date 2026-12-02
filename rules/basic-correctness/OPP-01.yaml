@@ -1,0 +1,21 @@
+id: OPP-01
+version: 1
+status: approved
+title: Closed Won with no products (no line items)
+layer: Sales
+object: Opportunity
+severity: Critical
+category: Consistency
+why: Revenue is recorded with nothing sold
+requires:
+  objects: [Opportunity]
+  fields: [Opportunity.IsWon, Opportunity.HasOpportunityLineItem, Opportunity.AccountId, Opportunity.Amount, Opportunity.CloseDate]
+  features: []
+params: {}
+population: |
+  SELECT id FROM opportunity WHERE _in_window AND iswon
+failures: |
+  SELECT id AS record_id, name AS record_name, accountid AS account_id,
+         json_object('amount', amount, 'closeDate', closedate) AS detail
+  FROM opportunity
+  WHERE _in_window AND iswon AND NOT coalesce(hasopportunitylineitem, false)

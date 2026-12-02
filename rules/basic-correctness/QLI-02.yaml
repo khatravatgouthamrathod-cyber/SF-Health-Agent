@@ -1,0 +1,27 @@
+id: QLI-02
+version: 1
+status: approved
+title: Bundle component whose parent line is missing or sits on another quote
+layer: Quoting
+object: SBQQ__QuoteLine__c
+severity: Critical
+category: Referential integrity
+why: Bundle structure is rebuilt from parent links; a broken link loses or misplaces the component
+requires:
+  objects: [SBQQ__QuoteLine__c, SBQQ__Quote__c]
+  fields: [SBQQ__QuoteLine__c.SBQQ__RequiredBy__c, SBQQ__QuoteLine__c.SBQQ__Quote__c, SBQQ__Quote__c.SBQQ__Account__c]
+  features: []
+params: {}
+population: |
+  SELECT id FROM sbqq__quoteline__c WHERE _in_window AND sbqq__requiredby__c IS NOT NULL
+failures: |
+  SELECT l.id AS record_id, l.name AS record_name, q.sbqq__account__c AS account_id,
+         json_object('parentLineId', l.sbqq__requiredby__c, 'quoteId', l.sbqq__quote__c,
+                     'parentQuoteId', p.sbqq__quote__c,
+                     'problem', CASE WHEN p.id IS NULL
+                                     THEN 'parent line not found' ELSE 'parent line on another quote' END) AS detail
+  FROM sbqq__quoteline__c l
+  LEFT JOIN sbqq__quoteline__c p ON p.id = l.sbqq__requiredby__c
+  LEFT JOIN sbqq__quote__c q ON q.id = l.sbqq__quote__c
+  WHERE l._in_window AND l.sbqq__requiredby__c IS NOT NULL
+    AND (p.id IS NULL OR p.sbqq__quote__c IS DISTINCT FROM l.sbqq__quote__c)

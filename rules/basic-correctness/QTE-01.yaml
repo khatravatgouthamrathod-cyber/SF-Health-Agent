@@ -1,0 +1,27 @@
+id: QTE-01
+version: 1
+status: approved
+title: Quote with no lines that is primary, approved, presented or accepted
+layer: Quoting
+object: SBQQ__Quote__c
+severity: Critical
+category: Consistency
+why: A quote that drives a deal but has nothing on it cannot be migrated as a meaningful quote
+requires:
+  objects: [SBQQ__Quote__c, SBQQ__QuoteLine__c]
+  fields: [SBQQ__Quote__c.SBQQ__Primary__c, SBQQ__Quote__c.SBQQ__Status__c, SBQQ__Quote__c.SBQQ__LineItemCount__c, SBQQ__Quote__c.SBQQ__Account__c, SBQQ__QuoteLine__c.SBQQ__Quote__c]
+  features: []
+params:
+  statuses: [Approved, Presented, Accepted]
+population: |
+  SELECT id FROM sbqq__quote__c
+  WHERE _in_window AND (coalesce(sbqq__primary__c, false) OR list_contains($statuses, sbqq__status__c))
+failures: |
+  SELECT q.id AS record_id, q.name AS record_name, q.sbqq__account__c AS account_id,
+         json_object('status', q.sbqq__status__c, 'primary', q.sbqq__primary__c,
+                     'lineItemCount', q.sbqq__lineitemcount__c) AS detail
+  FROM sbqq__quote__c q
+  WHERE q._in_window
+    AND (coalesce(q.sbqq__primary__c, false) OR list_contains($statuses, q.sbqq__status__c))
+    AND coalesce(q.sbqq__lineitemcount__c, 0) = 0
+    AND NOT EXISTS (SELECT 1 FROM sbqq__quoteline__c l WHERE l.sbqq__quote__c = q.id)
